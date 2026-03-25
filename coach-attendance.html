@@ -589,16 +589,20 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             refreshTodayQuickList();
-            // Also refresh after any attendance change (poll every 5s)
+            // Poll every 5s
             setInterval(refreshTodayQuickList, 5000);
-        });
 
-        // Hook into renderTable to also refresh quick list
-        const _origRenderTable = renderTable;
-        function renderTable() {
-            _origRenderTable();
-            refreshTodayQuickList();
-        }
+            // Safely patch window.renderTable AFTER all scripts are loaded
+            // (avoids hoisting bug where a local `function renderTable()` would
+            //  overwrite the external one before _origRenderTable is captured)
+            const _origRender = window.renderTable;
+            if (typeof _origRender === 'function') {
+                window.renderTable = function () {
+                    _origRender.apply(this, arguments);
+                    refreshTodayQuickList();
+                };
+            }
+        });
     </script>
 </body>
 
