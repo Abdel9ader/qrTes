@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ملف المدرب - Royal Gym</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        @media print {
+            .sidebar, .top-header, .no-print { display: none !important; }
+            .main-content { margin: 0 !important; }
+        }
+        .cp-grid {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 900px) {
+            .cp-grid { grid-template-columns: 1fr; }
+        }
+        .info-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 14px;
+        }
+        .info-row:last-child { border-bottom: none; }
+        .info-row .label { color: #94a3b8; min-width: 100px; font-size: 13px; }
+        .info-row .value { font-weight: 600; color: var(--text-primary); }
+        .stat-mini {
+            background: rgba(255,255,255,0.03);
+            border-radius: 12px;
+            padding: 14px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+        .stat-mini .num { font-size: 26px; font-weight: 800; }
+        .stat-mini .lbl { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="logo-details"><i class='bx bx-crown icon'></i>
+            <div class="logo_name">Royal Gym</div><i class='bx bx-menu' id="btn"></i>
+        </div>
+        <ul class="nav-list">
+            <li><a href="dashboard.html" class="nav-link"><i class="bx bx-grid-alt"></i><span class="links_name">الرئيسية</span></a><span class="tooltip">الرئيسية</span></li>
+            <li><a href="members.html" class="nav-link"><i class="bx bx-user"></i><span class="links_name">إدارة الأعضاء</span></a><span class="tooltip">الأعضاء</span></li>
+            <li><a href="attendance.html" class="nav-link"><i class="bx bx-check-square"></i><span class="links_name">حضور الأعضاء</span></a><span class="tooltip">حضور الأعضاء</span></li>
+            <li><a href="coach-attendance.html" class="nav-link"><i class="bx bx-body"></i><span class="links_name">حضور المدربين</span></a><span class="tooltip">حضور المدربين</span></li>
+            <li><a href="coaches.html" class="nav-link active"><i class="bx bx-dumbbell"></i><span class="links_name">إدارة المدربين</span></a><span class="tooltip">المدربين</span></li>
+            <li><a href="subscriptions.html" class="nav-link"><i class="bx bx-card"></i><span class="links_name">الاشتراكات</span></a><span class="tooltip">الاشتراكات</span></li>
+            <li><a href="reports.html" class="nav-link"><i class="bx bx-pie-chart-alt-2"></i><span class="links_name">التقارير</span></a><span class="tooltip">التقارير</span></li>
+            <li><a href="settings.html" class="nav-link"><i class="bx bx-cog"></i><span class="links_name">الإعدادات</span></a><span class="tooltip">الإعدادات</span></li>
+            <li class="reception-link"><a href="reception.html" class="nav-link"><i class="bx bx-qr-scan"></i><span class="links_name">شاشة الاستقبال</span></a><span class="tooltip">الاستقبال</span></li>
+            <li style="margin-top:40px;"><a href="index.html" class="nav-link"><i class='bx bx-log-out text-red'></i><span class="links_name text-red">تسجيل الخروج</span></a><span class="tooltip">خروج</span></li>
+        </ul>
+    </aside>
+
+    <main class="main-content" id="main-content">
+        <header class="top-header no-print">
+            <div class="header-left">
+                <button class="mobile-menu-btn" aria-label="فتح القائمة"><i class='bx bx-menu'></i></button>
+                <div class="search-box"><i class='bx bx-search'></i><input type="text" placeholder="بحث سريع..."></div>
+            </div>
+            <div class="header-right">
+                <div class="datetime" id="current-datetime"></div>
+                <div class="notifications"><i class='bx bx-bell'></i><span class="badge">0</span></div>
+                <div class="profile-dropdown">
+                    <img src="https://ui-avatars.com/api/?name=Admin&background=fbbf24&color=000" alt="Admin">
+                    <span>مدير النظام</span><i class='bx bx-chevron-down'></i>
+                </div>
+            </div>
+        </header>
+
+        <div class="pages-container">
+            <section id="coach-profile-section" class="page active">
+
+                <!-- Header -->
+                <div class="page-header no-print">
+                    <h2>ملف المدرب</h2>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                        <button class="btn btn-primary" id="cp-edit-btn"><i class='bx bx-edit'></i> تعديل</button>
+                        <button class="btn" id="cp-qr-print-btn" style="background:rgba(212,175,55,0.15);color:var(--gold-primary);border:1px solid rgba(212,175,55,0.25);"><i class='bx bx-qr'></i> طباعة QR</button>
+                        <button class="btn" id="cp-print-btn" style="background:rgba(255,255,255,0.05);color:#94a3b8;border:1px solid rgba(255,255,255,0.1);"><i class='bx bx-printer'></i> طباعة</button>
+                        <button class="btn" onclick="window.location.href='coaches.html'" style="background:rgba(255,255,255,0.05);color:#94a3b8;border:1px solid rgba(255,255,255,0.1);"><i class='bx bx-arrow-back'></i> رجوع</button>
+                    </div>
+                </div>
+
+                <div class="cp-grid">
+                    <!-- Left Column -->
+                    <div style="display:flex;flex-direction:column;gap:20px;">
+
+                        <!-- Avatar + QR Card -->
+                        <div class="glass-card" style="padding:28px;text-align:center;">
+                            <img id="cp-avatar" src="" alt=""
+                                style="width:110px;height:110px;border-radius:50%;border:4px solid var(--gold-primary);object-fit:cover;margin-bottom:12px;">
+                            <h3 id="cp-name" style="font-size:20px;margin-bottom:4px;"></h3>
+                            <p id="cp-id" style="color:#64748b;font-size:12px;margin-bottom:6px;"></p>
+                            <p id="cp-specialty" style="color:var(--gold-primary);font-size:13px;font-weight:600;margin-bottom:12px;"></p>
+                            <div id="cp-status" style="margin-bottom:16px;"></div>
+
+                            <!-- QR Code -->
+                            <div style="background:var(--bg-main);border-radius:12px;padding:14px;display:inline-block;border:2px solid rgba(212,175,55,0.2);">
+                                <div id="cp-qr-container" style="display:flex;justify-content:center;"></div>
+                                <p style="color:#94a3b8;font-size:11px;margin-top:8px;">QR للحضور</p>
+                            </div>
+                        </div>
+
+                        <!-- Mini Stats -->
+                        <div class="glass-card" style="padding:20px;">
+                            <h4 style="font-size:13px;color:#94a3b8;margin-bottom:14px;"><i class='bx bx-bar-chart-alt-2'></i> إحصائيات الحضور</h4>
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                                <div class="stat-mini">
+                                    <div class="num text-gold" id="cp-attend-count">0</div>
+                                    <div class="lbl">إجمالي الأيام</div>
+                                </div>
+                                <div class="stat-mini">
+                                    <div class="num text-green" id="cp-total-hours">0</div>
+                                    <div class="lbl">إجمالي الساعات</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column -->
+                    <div style="display:flex;flex-direction:column;gap:20px;">
+
+                        <!-- Info -->
+                        <div class="glass-card" style="padding:24px;">
+                            <h4 style="font-size:15px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:8px;">
+                                <i class='bx bx-user-circle text-gold'></i> بيانات المدرب
+                            </h4>
+                            <div class="info-row">
+                                <i class='bx bx-phone text-gold'></i>
+                                <span class="label">الهاتف</span>
+                                <span class="value" id="cp-phone"></span>
+                            </div>
+                            <div class="info-row">
+                                <i class='bx bx-calendar text-gold'></i>
+                                <span class="label">تاريخ الانضمام</span>
+                                <span class="value" id="cp-join"></span>
+                            </div>
+                            <div class="info-row">
+                                <i class='bx bx-notepad text-gold'></i>
+                                <span class="label">ملاحظات</span>
+                                <span class="value" id="cp-notes" style="flex:1;color:#94a3b8;"></span>
+                            </div>
+                        </div>
+
+                        <!-- Attendance Log -->
+                        <div class="glass-card table-container">
+                            <h4 style="font-size:15px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:8px;">
+                                <i class='bx bx-history text-gold'></i> سجل الحضور (آخر 20 يوم)
+                            </h4>
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>التاريخ</th>
+                                        <th>دخول</th>
+                                        <th>خروج</th>
+                                        <th>المدة</th>
+                                        <th>طريقة</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="cp-log-tbody">
+                                    <tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:24px;">جارٍ التحميل...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="site-footer no-print">
+        Developed by <a href="https://wa.me/201013706142" target="_blank" rel="noopener noreferrer" class="footer-link">Abdelkader Mohamed</a>
+    </footer>
+
+    <script src="js/db.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/coaches.js"></script>
+</body>
+</html>

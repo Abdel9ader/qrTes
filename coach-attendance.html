@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>حضور المدربين - Royal Gym</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        /* ── Coach Attendance Extras ─────────────────────────── */
+        .ca-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .ca-stat-card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 18px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            border: 1px solid rgba(255,255,255,0.04);
+            position: relative;
+            overflow: hidden;
+            transition: var(--transition);
+        }
+
+        .ca-stat-card::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            border-radius: 0 0 16px 16px;
+        }
+
+        .ca-stat-card.gold::after  { background: var(--gold-primary); }
+        .ca-stat-card.green::after { background: var(--success); }
+        .ca-stat-card.blue::after  { background: #60a5fa; }
+        .ca-stat-card.red::after   { background: var(--danger); }
+        .ca-stat-card.purple::after{ background: #a78bfa; }
+
+        .ca-stat-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
+
+        .ca-stat-card .ca-stat-icon {
+            font-size: 26px;
+            margin-bottom: 4px;
+        }
+
+        .ca-stat-card.gold .ca-stat-icon   { color: var(--gold-primary); }
+        .ca-stat-card.green .ca-stat-icon  { color: var(--success); }
+        .ca-stat-card.blue .ca-stat-icon   { color: #60a5fa; }
+        .ca-stat-card.red .ca-stat-icon    { color: var(--danger); }
+        .ca-stat-card.purple .ca-stat-icon { color: #a78bfa; }
+
+        .ca-stat-card .ca-stat-value {
+            font-size: 30px;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .ca-stat-card .ca-stat-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        /* Scanner section */
+        .scanner-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+
+        @media (max-width: 768px) {
+            .scanner-section { grid-template-columns: 1fr; }
+        }
+
+        .scan-result-card {
+            display: none;
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 14px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .scan-result-inner {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .scan-result-inner i {
+            font-size: 40px;
+            flex-shrink: 0;
+        }
+
+        #scan-result-name {
+            font-size: 17px;
+            font-weight: 700;
+            margin-bottom: 3px;
+        }
+
+        #scan-result-msg {
+            font-size: 13px;
+            color: #cbd5e1;
+        }
+
+        #scan-result-type {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 20px;
+            margin-bottom: 6px;
+            display: inline-block;
+        }
+
+        /* Badges */
+        .ca-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .ca-badge-in {
+            background: rgba(16,185,129,0.15);
+            color: var(--success);
+            border: 1px solid rgba(16,185,129,0.25);
+        }
+
+        .ca-badge-out {
+            background: rgba(96,165,250,0.15);
+            color: #60a5fa;
+            border: 1px solid rgba(96,165,250,0.25);
+        }
+
+        /* Summary bar */
+        .ca-summary-bar {
+            background: rgba(212,175,55,0.06);
+            border: 1px solid rgba(212,175,55,0.15);
+            border-radius: 10px;
+            padding: 10px 16px;
+            font-size: 13px;
+            color: #94a3b8;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        /* Modal */
+        .ca-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            z-index: 9999;
+            align-items: flex-start;
+            justify-content: center;
+            padding: 30px 16px;
+            backdrop-filter: blur(4px);
+            overflow-y: auto;
+        }
+
+        .ca-modal {
+            background: #1a2540;
+            border-radius: 20px;
+            padding: 28px;
+            width: 100%;
+            max-width: 700px;
+            border: 1px solid rgba(255,255,255,0.08);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+        }
+
+        .ca-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+
+        .ca-modal-header h3 {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--gold-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .ca-modal-close {
+            background: rgba(255,255,255,0.07);
+            border: none;
+            color: #94a3b8;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+        }
+
+        .ca-modal-close:hover { background: var(--danger); color: #fff; }
+
+        .ca-modal-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 600px) { .ca-modal-grid { grid-template-columns: 1fr; } }
+
+        .coach-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 12px;
+            padding: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: var(--transition);
+            margin-bottom: 10px;
+        }
+
+        .coach-card:hover {
+            background: rgba(255,255,255,0.06);
+            border-color: rgba(212,175,55,0.2);
+        }
+
+        .qr-display-area {
+            display: none;
+            background: rgba(11,17,32,0.8);
+            border: 1px solid rgba(212,175,55,0.2);
+            border-radius: 14px;
+            padding: 20px;
+            text-align: center;
+            margin-top: 16px;
+        }
+
+        #qr-code-container {
+            display: flex;
+            justify-content: center;
+            margin: 12px 0;
+        }
+
+        #qr-code-container canvas,
+        #qr-code-container img {
+            border-radius: 10px;
+            border: 3px solid var(--gold-primary);
+        }
+
+        /* Pulse animation for "حاضر" */
+        @keyframes pulse-green {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(16,185,129,0.4); }
+            50%       { box-shadow: 0 0 0 6px rgba(16,185,129,0); }
+        }
+
+        .ca-badge-in i {
+            animation: pulse-green 2s infinite;
+            border-radius: 50%;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- ── Sidebar ─────────────────────────────────────────── -->
+    <aside class="sidebar" id="sidebar">
+        <div class="logo-details">
+            <i class='bx bx-crown icon'></i>
+            <div class="logo_name">Royal Gym</div>
+            <i class='bx bx-menu' id="btn"></i>
+        </div>
+        <ul class="nav-list">
+            <li><a href="dashboard.html" class="nav-link"><i class="bx bx-grid-alt"></i><span class="links_name">الرئيسية</span></a><span class="tooltip">الرئيسية</span></li>
+            <li><a href="members.html" class="nav-link"><i class="bx bx-user"></i><span class="links_name">إدارة الأعضاء</span></a><span class="tooltip">الأعضاء</span></li>
+            <li><a href="attendance.html" class="nav-link"><i class="bx bx-check-square"></i><span class="links_name">حضور الأعضاء</span></a><span class="tooltip">حضور الأعضاء</span></li>
+            <li><a href="coach-attendance.html" class="nav-link active"><i class="bx bx-body"></i><span class="links_name">حضور المدربين</span></a><span class="tooltip">حضور المدربين</span></li>
+            <li><a href="coaches.html" class="nav-link"><i class="bx bx-dumbbell"></i><span class="links_name">إدارة المدربين</span></a><span class="tooltip">المدربين</span></li>
+            <li><a href="subscriptions.html" class="nav-link"><i class="bx bx-card"></i><span class="links_name">الاشتراكات</span></a><span class="tooltip">الاشتراكات</span></li>
+            <li><a href="reports.html" class="nav-link"><i class="bx bx-pie-chart-alt-2"></i><span class="links_name">التقارير</span></a><span class="tooltip">التقارير</span></li>
+            <li><a href="settings.html" class="nav-link"><i class="bx bx-cog"></i><span class="links_name">الإعدادات</span></a><span class="tooltip">الإعدادات</span></li>
+            <li class="reception-link"><a href="reception.html" class="nav-link"><i class="bx bx-qr-scan"></i><span class="links_name">شاشة الاستقبال</span></a><span class="tooltip">الاستقبال</span></li>
+            <li style="margin-top:40px;"><a href="index.html" class="nav-link"><i class='bx bx-log-out text-red'></i><span class="links_name text-red">تسجيل الخروج</span></a><span class="tooltip">خروج</span></li>
+        </ul>
+    </aside>
+
+    <!-- ── Main Content ───────────────────────────────────── -->
+    <main class="main-content" id="main-content">
+        <header class="top-header">
+            <div class="header-left">
+                <button class="mobile-menu-btn" aria-label="فتح القائمة"><i class='bx bx-menu'></i></button>
+                <div class="search-box"><i class='bx bx-search'></i><input type="text" placeholder="بحث سريع..."></div>
+            </div>
+            <div class="header-right">
+                <div class="datetime" id="current-datetime"></div>
+                <div class="notifications"><i class='bx bx-bell'></i><span class="badge">0</span></div>
+                <div class="profile-dropdown">
+                    <img src="https://ui-avatars.com/api/?name=Admin&background=fbbf24&color=000" alt="Admin">
+                    <span>مدير النظام</span><i class='bx bx-chevron-down'></i>
+                </div>
+            </div>
+        </header>
+
+        <div class="pages-container">
+            <section id="coach-attendance" class="page active">
+
+                <!-- Page Header -->
+                <div class="page-header">
+                    <h2><i class='bx bx-body' style="margin-left:8px;color:var(--gold-primary);"></i>حضور المدربين</h2>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                        <button class="btn btn-primary" onclick="openManageCoaches()">
+                            <i class='bx bx-user-plus'></i> إدارة المدربين
+                        </button>
+                        <button class="btn" onclick="exportCSV()" style="background:rgba(16,185,129,0.15);color:var(--success);border:1px solid rgba(16,185,129,0.25);">
+                            <i class='bx bx-spreadsheet'></i> تصدير CSV
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Stats Cards -->
+                <div class="ca-stats-grid">
+                    <div class="ca-stat-card gold">
+                        <i class='bx bx-group ca-stat-icon'></i>
+                        <div class="ca-stat-value" id="stat-total-coaches">0</div>
+                        <div class="ca-stat-label">إجمالي المدربين</div>
+                    </div>
+                    <div class="ca-stat-card green">
+                        <i class='bx bx-check-circle ca-stat-icon'></i>
+                        <div class="ca-stat-value" id="stat-present-today">0</div>
+                        <div class="ca-stat-label">حضروا اليوم</div>
+                    </div>
+                    <div class="ca-stat-card purple">
+                        <i class='bx bx-pulse ca-stat-icon'></i>
+                        <div class="ca-stat-value" id="stat-still-in">0</div>
+                        <div class="ca-stat-label">في الصالة الآن</div>
+                    </div>
+                    <div class="ca-stat-card blue">
+                        <i class='bx bx-log-out ca-stat-icon'></i>
+                        <div class="ca-stat-value" id="stat-checked-out">0</div>
+                        <div class="ca-stat-label">غادروا</div>
+                    </div>
+                    <div class="ca-stat-card red">
+                        <i class='bx bx-x-circle ca-stat-icon'></i>
+                        <div class="ca-stat-value" id="stat-absent">0</div>
+                        <div class="ca-stat-label">غائبون اليوم</div>
+                    </div>
+                </div>
+
+                <!-- Scanner + Manual -->
+                <div class="scanner-section">
+
+                    <!-- QR Camera -->
+                    <div class="glass-card" style="padding:20px;">
+                        <h3 style="margin:0 0 15px;font-size:15px;display:flex;align-items:center;gap:8px;">
+                            <i class='bx bx-qr-scan text-gold'></i> ماسح QR — دخول / خروج
+                            <span style="font-size:11px;color:#94a3b8;font-weight:400;margin-right:auto;">المسح الأول دخول · الثاني خروج</span>
+                        </h3>
+
+                        <div id="coach-qr-reader" style="width:100%;max-width:380px;margin:0 auto 12px;border-radius:12px;overflow:hidden;"></div>
+
+                        <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+                            <span id="scan-status-dot" style="width:10px;height:10px;border-radius:50%;background:#94a3b8;display:inline-block;transition:all 0.3s;"></span>
+                            <span id="scan-status-text" style="font-size:13px;color:#94a3b8;">في انتظار المسح</span>
+                        </div>
+
+                        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                            <button id="btn-start-scanner" class="btn btn-primary" onclick="startQrScanner()">
+                                <i class='bx bx-camera'></i> تشغيل الكاميرا
+                            </button>
+                            <button id="btn-stop-scanner" class="btn" onclick="stopQrScanner()" style="display:none;background:var(--danger);color:#fff;">
+                                <i class='bx bx-stop-circle'></i> إيقاف
+                            </button>
+                        </div>
+
+                        <!-- Scan Result -->
+                        <div id="scan-result-card" class="scan-result-card">
+                            <div class="scan-result-inner">
+                                <i id="scan-result-icon" class='bx bx-check-circle'></i>
+                                <div>
+                                    <span id="scan-result-type"></span>
+                                    <div id="scan-result-name"></div>
+                                    <div id="scan-result-msg"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Manual Entry -->
+                    <div class="glass-card" style="padding:20px;">
+                        <h3 style="margin:0 0 15px;font-size:15px;display:flex;align-items:center;gap:8px;">
+                            <i class='bx bx-edit text-gold'></i> تسجيل يدوي
+                        </h3>
+                        <p style="font-size:13px;color:#94a3b8;margin-bottom:14px;line-height:1.7;">
+                            أدخل رمز المدرب (ID) لتسجيل دخوله أو خروجه يدوياً.
+                            <br>المسح الأول = دخول · المسح الثاني = خروج.
+                        </p>
+                        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                            <input type="text" id="manual-coach-id" class="form-control" placeholder="رمز المدرب (مثال: coach001)" style="flex:1;min-width:180px;"
+                                onkeydown="if(event.key==='Enter') manualCheckin()">
+                            <button class="btn btn-primary" onclick="manualCheckin()">
+                                <i class='bx bx-log-in-circle'></i> تسجيل
+                            </button>
+                        </div>
+
+                        <!-- Today's Quick Status -->
+                        <div style="margin-top:20px;">
+                            <h4 style="font-size:13px;color:#94a3b8;margin-bottom:10px;"><i class='bx bx-time-five'></i> حالة اليوم — سريع</h4>
+                            <div id="today-quick-list" style="display:flex;flex-direction:column;gap:8px;max-height:200px;overflow-y:auto;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Attendance Table -->
+                <div class="glass-card table-container">
+                    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+                        <h3 style="font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;">
+                            <i class='bx bx-table text-gold'></i> سجل الحضور
+                        </h3>
+                        <button onclick="clearTodayFilter()" style="background:transparent;border:1px solid rgba(255,255,255,0.12);color:#94a3b8;padding:6px 14px;border-radius:8px;cursor:pointer;font-size:12px;font-family:Cairo,sans-serif;">
+                            <i class='bx bx-reset'></i> عرض الكل
+                        </button>
+                    </div>
+
+                    <div class="table-controls" style="flex-wrap:wrap;gap:10px;">
+                        <input type="date" id="ca-date-filter" class="form-control" style="max-width:160px;">
+                        <select id="ca-coach-filter" class="form-control filter-select" style="max-width:180px;">
+                            <option value="">كل المدربين</option>
+                        </select>
+                        <select id="ca-status-filter" class="form-control filter-select" style="max-width:150px;">
+                            <option value="">كل الحالات</option>
+                            <option value="present">حاضر الآن</option>
+                            <option value="checkedout">غادر</option>
+                        </select>
+                    </div>
+
+                    <div class="ca-summary-bar" id="ca-summary-bar">
+                        <i class='bx bx-info-circle text-gold'></i> جارٍ التحميل...
+                    </div>
+
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>المدرب</th>
+                                <th>التاريخ</th>
+                                <th>وقت الدخول</th>
+                                <th>وقت الخروج</th>
+                                <th>المدة</th>
+                                <th>الحالة</th>
+                                <th>طريقة التسجيل</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ca-tbody">
+                            <tr><td colspan="7" style="text-align:center;padding:40px;color:#94a3b8;">جارٍ التحميل...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        Developed by <a href="https://wa.me/201013706142" target="_blank" rel="noopener noreferrer" class="footer-link">Abdelkader Mohamed</a>
+    </footer>
+
+    <!-- Audio -->
+    <audio id="success-sound" src="sounds/success.mp3" preload="auto"></audio>
+    <audio id="error-sound"   src="sounds/error.mp3"   preload="auto"></audio>
+
+    <!-- ══════════════════════════════════════════════════════ -->
+    <!--  MANAGE COACHES MODAL                                  -->
+    <!-- ══════════════════════════════════════════════════════ -->
+    <div id="manage-coaches-modal" class="ca-modal-overlay" onclick="if(event.target===this) closeManageCoaches()">
+        <div class="ca-modal">
+            <div class="ca-modal-header">
+                <h3><i class='bx bx-group'></i> إدارة المدربين</h3>
+                <button class="ca-modal-close" onclick="closeManageCoaches()"><i class='bx bx-x'></i></button>
+            </div>
+
+            <div class="ca-modal-grid">
+                <!-- Left: Coaches list -->
+                <div>
+                    <h4 style="font-size:13px;color:#94a3b8;margin-bottom:10px;"><i class='bx bx-list-ul'></i> قائمة المدربين</h4>
+                    <div id="coaches-list"></div>
+
+                    <!-- QR display -->
+                    <div id="qr-display-area" class="qr-display-area">
+                        <div id="qr-coach-name" style="font-weight:700;color:var(--gold-primary);margin-bottom:8px;font-size:14px;"></div>
+                        <div id="qr-code-container"></div>
+                        <p style="font-size:12px;color:#94a3b8;margin:8px 0;">امسح الكود لتسجيل الحضور</p>
+                        <button class="btn btn-primary" onclick="printCoachQR()" style="font-size:12px;padding:8px 16px;">
+                            <i class='bx bx-printer'></i> طباعة
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right: Add/Edit form -->
+                <div>
+                    <h4 id="coach-form-title" style="font-size:13px;color:#94a3b8;margin-bottom:12px;"><i class='bx bx-user-plus'></i> إضافة مدرب جديد</h4>
+
+                    <div style="display:flex;flex-direction:column;gap:12px;">
+                        <div class="form-group">
+                            <label style="font-size:13px;color:#94a3b8;">الاسم <span style="color:var(--danger);">*</span></label>
+                            <input type="text" id="coach-name-input" class="form-control" placeholder="اسم المدرب">
+                        </div>
+                        <div class="form-group">
+                            <label style="font-size:13px;color:#94a3b8;">رقم الهاتف</label>
+                            <input type="tel" id="coach-phone-input" class="form-control" placeholder="01xxxxxxxxx">
+                        </div>
+                        <div class="form-group">
+                            <label style="font-size:13px;color:#94a3b8;">التخصص</label>
+                            <input type="text" id="coach-specialty-input" class="form-control" placeholder="مثال: كمال أجسام، يوغا...">
+                        </div>
+                        <div class="form-group">
+                            <label style="font-size:13px;color:#94a3b8;">الحالة</label>
+                            <select id="coach-status-input" class="form-control">
+                                <option value="active">نشط</option>
+                                <option value="inactive">غير نشط</option>
+                            </select>
+                        </div>
+                        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                            <button id="btn-save-coach" class="btn btn-primary" onclick="saveCoach()" style="flex:1;">
+                                <i class='bx bx-save'></i> حفظ المدرب
+                            </button>
+                            <button class="btn" onclick="resetCoachForm()" style="background:rgba(255,255,255,0.05);color:#94a3b8;border:1px solid rgba(255,255,255,0.1);">
+                                <i class='bx bx-reset'></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/db.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/coach-attendance.js"></script>
+
+    <!-- Today Quick List (inline refresh) -->
+    <script>
+        function refreshTodayQuickList() {
+            const container = document.getElementById('today-quick-list');
+            if (!container) return;
+            const coaches = DB.getCoaches();
+            const today = DB.getTodayCoachAttendance();
+
+            if (!coaches.length) {
+                container.innerHTML = `<p style="color:#94a3b8;font-size:12px;">لا يوجد مدربون. أضف مدربين أولاً.</p>`;
+                return;
+            }
+
+            container.innerHTML = coaches.map(c => {
+                const rec = today.find(a => a.coachId === c.id);
+                let statusHtml;
+                if (!rec) {
+                    statusHtml = `<span style="color:#94a3b8;font-size:11px;"><i class='bx bx-minus-circle'></i> غائب</span>`;
+                } else if (!rec.checkOut) {
+                    statusHtml = `<span style="color:var(--success);font-size:11px;"><i class='bx bx-check-circle'></i> دخل ${rec.checkIn}</span>`;
+                } else {
+                    statusHtml = `<span style="color:#60a5fa;font-size:11px;"><i class='bx bx-log-out'></i> خرج ${rec.checkOut}</span>`;
+                }
+                return `<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:rgba(255,255,255,0.03);border-radius:8px;border:1px solid rgba(255,255,255,0.05);">
+                    <span style="font-size:13px;font-weight:600;">${c.name}</span>
+                    ${statusHtml}
+                </div>`;
+            }).join('');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            refreshTodayQuickList();
+            // Also refresh after any attendance change (poll every 5s)
+            setInterval(refreshTodayQuickList, 5000);
+        });
+
+        // Hook into renderTable to also refresh quick list
+        const _origRenderTable = renderTable;
+        function renderTable() {
+            _origRenderTable();
+            refreshTodayQuickList();
+        }
+    </script>
+</body>
+
+</html>
